@@ -1,0 +1,249 @@
+name: Demo Apps
+
+# Builds the React Native demo apps and distributes them as workflow artifacts for testing (the
+# React Native equivalent of the Apple repo's TestFlight workflow and the Android Demo APK
+# workflow; there is no store-style distribution for these, and artifacts keep everything inside
+# GitHub).
+#
+#   example     -> redflix-rn-android          debug-signed APK (phones and tablets)
+#   example-tv  -> redflix-rn-android-tv       debug-signed APK (Android TV / Fire TV)
+#   example     -> redflix-rn-ios-simulator    zipped .app for the iOS Simulator
+#   example-tv  -> redflix-rn-tvos-simulator   zipped .app for the tvOS Simulator
+#
+# The Android APKs are release builds (the JS bundle is embedded, so they run without a Metro
+# server) signed with the debug key Expo generates, so they install on any device with
+# `adb install`. The Apple builds are unsigned Simulator builds: a device build would need a
+# signing identity and provisioning profile. Drag the .app onto a running Simulator or use
+# `xcrun simctl install booted <app>`.
+#
+# Notes for testers: downloading an artifact requires a GitHub login, and it arrives wrapped in a
+# .zip. Debug-signed APKs built in CI cannot update an install made with a different debug key;
+# uninstall the old build first (INSTALL_FAILED_UPDATE_INCOMPATIBLE).
+#
+# Not built here: example-vega (Fire TV / Vega OS). Its package needs the Vega SDK toolchain,
+# which is not an npm install.
+
+on:
+  push:
+    branches: [main, v2]
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Which demo app to build
+        type: choice
+        options: [all, android, android-tv, ios, tvos]
+        default: all
+
+# Avoid two builds racing if merges land back to back
+concurrency:
+  group: demo-apps-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '20'
+  JAVA_VERSION: '17'
+
+jobs:
+  android:
+    name: Android (example)
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'android'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Enable Corepack (Yarn Berry)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      # The examples resolve @recurly/engage-core from its built output.
+      - name: Build engage-core
+        run: npm run build --workspace=engage-core
+
+      - name: Generate the native project
+        working-directory: example
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build release APK
+        working-directory: example/android
+        # Expo's generated gradle.properties caps the heap at 2 GB, which a release build of these
+        # apps can exceed; the command-line property takes precedence.
+        run: ./gradlew assembleRelease --console=plain -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: redflix-rn-android
+          path: example/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 90
+
+  android-tv:
+    name: Android TV (example-tv)
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'android-tv'
+    runs-on: ubuntu-latest
+    env:
+      EXPO_TV: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Enable Corepack (Yarn Berry)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Build engage-core
+        run: npm run build --workspace=engage-core
+
+      - name: Generate the native project
+        working-directory: example-tv
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build release APK
+        working-directory: example-tv/android
+        # Expo's generated gradle.properties caps the heap at 2 GB, which a release build of these
+        # apps can exceed; the command-line property takes precedence.
+        run: ./gradlew assembleRelease --console=plain -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: redflix-rn-android-tv
+          path: example-tv/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 90
+
+  ios:
+    name: iOS Simulator (example)
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'ios'
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.2.app/Contents/Developer
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Enable Corepack (Yarn Berry)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Build engage-core
+        run: npm run build --workspace=engage-core
+
+      # Also runs `pod install`.
+      - name: Generate the native project
+        working-directory: example
+        run: npx expo prebuild --platform ios
+
+      - name: Build for the iOS Simulator
+        working-directory: example/ios
+        run: |
+          set -euo pipefail
+          WORKSPACE=$(ls -d *.xcworkspace | head -1)
+          xcodebuild build \
+            -workspace "$WORKSPACE" \
+            -scheme "${WORKSPACE%.xcworkspace}" \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package the .app
+        run: |
+          set -euo pipefail
+          APP=$(ls -d "$RUNNER_TEMP"/derived/Build/Products/Release-iphonesimulator/*.app | head -1)
+          mkdir -p out
+          ditto -c -k --keepParent "$APP" out/redflix-rn-ios-simulator.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: redflix-rn-ios-simulator
+          path: out/redflix-rn-ios-simulator.zip
+          if-no-files-found: error
+          retention-days: 90
+
+  tvos:
+    name: tvOS Simulator (example-tv)
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'tvos'
+    runs-on: macos-26
+    env:
+      EXPO_TV: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.2.app/Contents/Developer
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Enable Corepack (Yarn Berry)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Build engage-core
+        run: npm run build --workspace=engage-core
+
+      - name: Generate the native project
+        working-directory: example-tv
+        run: npx expo prebuild --platform ios
+
+      - name: Build for the tvOS Simulator
+        working-directory: example-tv/ios
+        run: |
+          set -euo pipefail
+          WORKSPACE=$(ls -d *.xcworkspace | head -1)
+          xcodebuild build \
+            -workspace "$WORKSPACE" \
+            -scheme "${WORKSPACE%.xcworkspace}" \
+            -configuration Release \
+            -sdk appletvsimulator \
+            -destination 'generic/platform=tvOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package the .app
+        run: |
+          set -euo pipefail
+          APP=$(ls -d "$RUNNER_TEMP"/derived/Build/Products/Release-appletvsimulator/*.app | head -1)
+          mkdir -p out
+          ditto -c -k --keepParent "$APP" out/redflix-rn-tvos-simulator.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: redflix-rn-tvos-simulator
+          path: out/redflix-rn-tvos-simulator.zip
+          if-no-files-found: error
+          retention-days: 90
