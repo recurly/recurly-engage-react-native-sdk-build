@@ -87,6 +87,10 @@ Builds on top of `engage-core`. Key files:
 - `example-tv/` — Expo TV app (Apple TV / Android TV); uses `expo start` + Xcode for physical device
 - `example-vega/` — Amazon Fire TV (Vega/kepler) example
 
+#### Demo app builds (`.github/workflows/demo-apps.yml`)
+
+On push to `main`/`v2` and manual dispatch, builds `example` and `example-tv` and uploads them as artifacts: `redflix-rn-android` and `redflix-rn-android-tv` (debug-signed release APKs, JS bundle embedded) and `redflix-rn-ios-simulator` and `redflix-rn-tvos-simulator` (unsigned Simulator `.app` zips). The native projects are not committed; CI generates them with `expo prebuild` (`EXPO_TV=1` for `example-tv`). `example-vega` is not built in CI because its package needs the Vega SDK toolchain.
+
 ## Key Conventions
 
 - All prompt UI components receive `{ path: PathItem, close: (result: PromptResult) => void }` props.
