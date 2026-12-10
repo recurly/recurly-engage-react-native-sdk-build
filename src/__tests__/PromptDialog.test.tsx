@@ -699,6 +699,44 @@ describe('PromptDialog', () => {
     });
   });
 
+  it('compacts survey rows when the measured area cannot fit them (AIENG-30)', () => {
+    mockExtractModalParams.mockReturnValue(
+      makeModalParams({
+        surveySelected: true,
+        surveyOptionsTotal: 10,
+        surveyOptionsFontSize: '20',
+        surveyOptions: Array.from({ length: 10 }, (_, i) => ({
+          label: `Option ${i + 1}`,
+          value: `opt-${i + 1}`,
+          position: i + 1,
+        })),
+        closeButtonEnabled: false,
+        countDown: 0,
+      })
+    );
+    const path = makePath();
+    tree = create(<PromptDialog path={path} onEvent={onEvent} />);
+
+    const { View: RNView, Text: RNText } = require('react-native');
+    const area = tree.root
+      .findAllByType(RNView)
+      .find((v: any) => typeof v.props.onLayout === 'function');
+    expect(area).toBeTruthy();
+
+    // 10 rows need ~360px; only 120px available -> rows must compact
+    act(() => {
+      area.props.onLayout({
+        nativeEvent: { layout: { height: 120 } },
+      });
+    });
+
+    const optionText = tree.root
+      .findAllByType(RNText)
+      .find((t: any) => t.props.children === 'Option 1');
+    expect(optionText.props.style.fontSize).toBeLessThan(20);
+    expect(optionText.props.style.fontSize).toBeGreaterThanOrEqual(12);
+  });
+
   it('uses fallback fontSize 14 when surveyOptionsFontSize is not a valid number', () => {
     mockExtractModalParams.mockReturnValue(
       makeModalParams({

@@ -92,25 +92,30 @@ export const PromptDialog = ({
     null
   );
 
-  // AIENG-24: every authored option must fit in a single view — grow the
-  // modal beyond its configured height when the survey rows need it (capped
-  // at the screen height; authoring UI keeps the 10-option cap).
-  const CHROME_HEIGHT_ESTIMATE = 210; // close bar + message + buttons
+  // AIENG-24 single view: the survey modal has no fixed height — it grows
+  // with its content up to 95% of the screen, and the option list compacts
+  // (smaller font/margins, measured via onLayout) to fit the real space left
+  // after the chrome. Authoring UI keeps the 10-option cap.
   const MAX_SCREEN_FRACTION = 0.95;
-  const rowHeight = Math.max(
-    28, // 20px radio circle + marginVertical 4*2
-    (parseFloat(surveyOptionsFontSize) || 14) * 1.4 + 8
-  );
   const screenHeight = Dimensions.get('window').height;
-  const modelHeight = Math.max(
-    getModelHeight(),
-    surveySelected
-      ? Math.min(
-          screenHeight * MAX_SCREEN_FRACTION,
-          CHROME_HEIGHT_ESTIMATE + displayedSurveyOptions.length * rowHeight
-        )
-      : 0
+  const [surveyAreaHeight, setSurveyAreaHeight] = React.useState<number | null>(
+    null
   );
+  const authoredFontSize = parseFloat(surveyOptionsFontSize) || 14;
+  const optionCount = displayedSurveyOptions.length;
+  let optionFontSize = authoredFontSize;
+  let optionMargin = 4;
+  if (surveyAreaHeight && optionCount > 0) {
+    const pitch = surveyAreaHeight / optionCount;
+    const naturalRow = authoredFontSize * 1.4 + 8;
+    if (pitch < naturalRow) {
+      optionFontSize = Math.max(12, Math.floor((pitch - 4) / 1.4));
+      optionMargin = Math.max(
+        2,
+        Math.min(4, Math.round((pitch - optionFontSize * 1.4) / 2))
+      );
+    }
+  }
 
   // @ts-ignore
   const bkImgUrl = path.actions[imageFieldName];
@@ -139,7 +144,12 @@ export const PromptDialog = ({
           style={{
             ...styles.modalViewRoot,
             width: modalWidth /* size */,
-            height: modelHeight,
+            ...(surveySelected
+              ? {
+                  minHeight: getModelHeight(),
+                  maxHeight: screenHeight * MAX_SCREEN_FRACTION,
+                }
+              : { height: getModelHeight() }),
           }}
         >
           <CloseBar
@@ -150,12 +160,15 @@ export const PromptDialog = ({
             external={{ closeButtonColor: '#000000', ...external }}
           />
           <View style={styles.modalContent}>
-            <View style={styles.surveyContainer}>
+            <View
+              style={styles.surveyContainer}
+              onLayout={(e) => setSurveyAreaHeight(e.nativeEvent.layout.height)}
+            >
               {surveySelected &&
                 displayedSurveyOptions.map((option, index) => (
                   <TouchableOpacity
                     key={index}
-                    style={styles.radioOption}
+                    style={[styles.radioOption, { marginVertical: optionMargin }]}
                     onPress={() => setSelectedOption(option.value)}
                   >
                     <View
@@ -171,7 +184,7 @@ export const PromptDialog = ({
                     <Text
                       style={{
                         color: fillColor,
-                        fontSize: parseFloat(surveyOptionsFontSize) || 14,
+                        fontSize: optionFontSize,
                         marginLeft: 8,
                       }}
                     >
