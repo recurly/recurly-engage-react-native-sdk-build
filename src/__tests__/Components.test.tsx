@@ -69,7 +69,6 @@ function makeModalParams(overrides: Record<string, any> = {}) {
     surveyOptionsTotal: 0,
     surveyOptionsFontSize: '16',
     surveyOptions: [],
-    surveyRandomizeOrder: false,
     surveyTopMargin: '0px',
     fillColor: '',
     ...overrides,

@@ -386,7 +386,14 @@ export class PromptManager extends PromptCore {
           }
           break;
         case 'goal2':
-          await this.getApi().goal(id, action_group_id, undefined, 'accept2');
+          await this.getApi().goal(
+            id,
+            action_group_id,
+            undefined,
+            'accept2',
+            undefined,
+            extra?.surveyOptionOrder
+          );
           if (path_type !== PathType.HORIZONTAL) {
             await this.getLocalStorage().createNewOverlayKey(
               id,

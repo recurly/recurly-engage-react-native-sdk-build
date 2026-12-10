@@ -105,7 +105,6 @@ function makeModalParams(overrides: Record<string, any> = {}) {
     surveyOptionsTotal: 0,
     surveyOptionsFontSize: '14',
     surveyOptions: [],
-    surveyRandomizeOrder: false,
     ...overrides,
   };
 }
@@ -166,8 +165,8 @@ describe('PromptDialog', () => {
     });
 
     expect(mockOnEvent).toHaveBeenCalledWith(path, 'impression', onEvent, {
-  surveyOptionOrder: undefined,
-});
+      surveyOptionOrder: undefined,
+    });
   });
 
   it('renders ImageBackground with composite image uri', () => {
@@ -211,8 +210,8 @@ describe('PromptDialog', () => {
     });
 
     expect(mockOnEvent).toHaveBeenCalledWith(path, 'dismiss', onEvent, {
-  surveyOptionOrder: undefined,
-});
+      surveyOptionOrder: undefined,
+    });
   });
 
   it('passes path and screen dimensions to extractModalParams', () => {
@@ -264,7 +263,9 @@ describe('PromptDialog', () => {
       buttons[1]!.props.onPress();
     });
 
-    expect(mockOnEvent).toHaveBeenCalledWith(path, 'goal2', onEvent);
+    expect(mockOnEvent).toHaveBeenCalledWith(path, 'goal2', onEvent, {
+      surveyOptionOrder: undefined,
+    });
   });
 
   it('renders button3 and calls decline onEvent when pressed', () => {
@@ -293,8 +294,8 @@ describe('PromptDialog', () => {
     });
 
     expect(mockOnEvent).toHaveBeenCalledWith(path, 'decline', onEvent, {
-  surveyOptionOrder: undefined,
-});
+      surveyOptionOrder: undefined,
+    });
   });
 
   it('does not render button2 when it is undefined', () => {
@@ -415,8 +416,8 @@ describe('PromptDialog', () => {
     });
 
     expect(mockOnEvent).toHaveBeenCalledWith(path, 'dismiss', onEvent, {
-  surveyOptionOrder: undefined,
-});
+      surveyOptionOrder: undefined,
+    });
   });
 
   it('CloseBar calls timeout onEvent when countdown expires', async () => {
@@ -438,8 +439,8 @@ describe('PromptDialog', () => {
     });
 
     expect(mockOnEvent).toHaveBeenCalledWith(path, 'timeout', onEvent, {
-  surveyOptionOrder: undefined,
-});
+      surveyOptionOrder: undefined,
+    });
   });
 
   it('forwards external closeButtonColor to CloseBar', () => {
@@ -633,7 +634,9 @@ describe('PromptDialog', () => {
         surveySelected: true,
         surveyOptionsTotal: 1,
         surveyOptionsFontSize: '14',
-        surveyOptions: [{ label: 'Only Option', value: 'choice_1', position: 1 }],
+        surveyOptions: [
+          { label: 'Only Option', value: 'choice_1', position: 1 },
+        ],
         closeButtonEnabled: false,
         countDown: 0,
       })
@@ -653,6 +656,47 @@ describe('PromptDialog', () => {
     // radioInner View is now rendered, so total View count increases
     const viewsAfter = tree.root.findAllByType(RNView).length;
     expect(viewsAfter).toBeGreaterThan(viewsBefore);
+  });
+
+  it('renders randomized survey order and threads surveyOptionOrder (AIENG-30)', () => {
+    mockGetSurveyOrder.mockReturnValueOnce({
+      order: [2, 1],
+      orderString: '2,1',
+    });
+    mockExtractModalParams.mockReturnValue(
+      makeModalParams({
+        surveySelected: true,
+        surveyOptionsTotal: 2,
+        surveyOptionsFontSize: '14',
+        surveyOptions: [
+          { label: 'Option A', value: 'val_a', position: 1 },
+          { label: 'Option B', value: 'val_b', position: 2 },
+        ],
+        closeButtonEnabled: false,
+        countDown: 0,
+      })
+    );
+    const path = makePath();
+    tree = create(<PromptDialog path={path} onEvent={onEvent} />);
+
+    const { Text: RNText } = require('react-native');
+    const labels = tree.root
+      .findAllByType(RNText)
+      .map((t: any) => t.props.children);
+    expect(labels.indexOf('Option B')).toBeLessThan(labels.indexOf('Option A'));
+
+    // selecting the displayed "Option A" (authored position 1, display row 2)
+    // reports the authored value, not the display row; Submit is button1
+    const touchables = tree.root.findAllByType(TouchableOpacity);
+    touchables[1]!.props.onPress();
+    const submitButton = tree.root
+      .findAllByType(require('react-native').Pressable)
+      .find((b: any) => b.props?.testID !== 'close-button');
+    submitButton!.props.onPress();
+    expect(mockOnEvent).toHaveBeenCalledWith(path, 'goal', onEvent, {
+      surveySelection: 'val_a',
+      surveyOptionOrder: '2,1',
+    });
   });
 
   it('uses fallback fontSize 14 when surveyOptionsFontSize is not a valid number', () => {
@@ -677,3 +721,5 @@ describe('PromptDialog', () => {
     expect(optionText!.props.style.fontSize).toBe(14);
   });
 });
+
+// Append inside the PromptDialog describe: active randomized order

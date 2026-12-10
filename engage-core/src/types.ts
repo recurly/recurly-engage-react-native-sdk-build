@@ -330,7 +330,6 @@ export interface ModalParameters {
   surveyOptionsFontSize: string;
   /** Authored survey options in authored order. */
   surveyOptions: SurveyOption[];
-  surveyRandomizeOrder: boolean;
   surveyTopMargin: string;
   fillColor: string;
 }

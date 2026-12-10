@@ -92,6 +92,26 @@ export const PromptDialog = ({
     null
   );
 
+  // AIENG-24: every authored option must fit in a single view — grow the
+  // modal beyond its configured height when the survey rows need it (capped
+  // at the screen height; authoring UI keeps the 10-option cap).
+  const CHROME_HEIGHT_ESTIMATE = 210; // close bar + message + buttons
+  const MAX_SCREEN_FRACTION = 0.95;
+  const rowHeight = Math.max(
+    28, // 20px radio circle + marginVertical 4*2
+    (parseFloat(surveyOptionsFontSize) || 14) * 1.4 + 8
+  );
+  const screenHeight = Dimensions.get('window').height;
+  const modelHeight = Math.max(
+    getModelHeight(),
+    surveySelected
+      ? Math.min(
+          screenHeight * MAX_SCREEN_FRACTION,
+          CHROME_HEIGHT_ESTIMATE + displayedSurveyOptions.length * rowHeight
+        )
+      : 0
+  );
+
   // @ts-ignore
   const bkImgUrl = path.actions[imageFieldName];
   return (
@@ -119,7 +139,7 @@ export const PromptDialog = ({
           style={{
             ...styles.modalViewRoot,
             width: modalWidth /* size */,
-            height: getModelHeight(),
+            height: modelHeight,
           }}
         >
           <CloseBar
@@ -206,7 +226,9 @@ export const PromptDialog = ({
                       marginBottom: buttonBottomPadding,
                       backgroundColor: button2.bgColor,
                     }}
-                    onPress={() => promptMgr?.onEvent(path, 'goal2', onEvent)}
+                    onPress={() =>
+                      promptMgr?.onEvent(path, 'goal2', onEvent, surveyExtras)
+                    }
                   />
                 </View>
               )}

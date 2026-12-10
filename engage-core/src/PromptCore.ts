@@ -454,9 +454,6 @@ export const extractModalParams = (
       path.actions,
       parseInt(rf_retention_survey_options_total, 10)
     ),
-    surveyRandomizeOrder: isSurveyRandomized(
-      path.actions as unknown as Record<string, string | undefined>
-    ),
     surveyTopMargin: rf_retention_survey_top_margin,
     fillColor: rf_settings_fill_color,
   };
