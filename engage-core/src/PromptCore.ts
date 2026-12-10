@@ -252,24 +252,28 @@ const parseSurveyOptions = (
   actions: PathItem['actions'],
   optionsTotal: number
 ): SurveyOption[] => {
-  const byPosition = new Map<number, Partial<SurveyOption>>();
+  const byPosition = new Map<
+    number,
+    { position: number; label?: unknown; value?: unknown }
+  >();
   for (const key of Object.keys(
     actions as unknown as Record<string, unknown>
   )) {
     const match = key.match(/^rf_retention_survey_option_(\d+)_(label|value)$/);
     if (!match) continue;
-    const position = parseInt(match[1] ?? '0', 10);
+    const position = parseInt(match[1], 10);
     const entry = byPosition.get(position) ?? { position };
-    entry[match[2] as 'label' | 'value'] = String(
-      (actions as unknown as Record<string, unknown>)[key] ?? ''
-    );
+    entry[match[2] as 'label' | 'value'] = (actions as unknown as Record<
+      string,
+      unknown
+    >)[key];
     byPosition.set(position, entry);
   }
   const options = Array.from(byPosition.values())
     .map((entry) => ({
-      label: entry.label ?? '',
-      value: entry.value ?? '',
-      position: entry.position ?? 0,
+      label: typeof entry.label === 'string' ? entry.label : '',
+      value: typeof entry.value === 'string' ? entry.value : '',
+      position: entry.position,
     }))
     .sort((a, b) => a.position - b.position);
   return optionsTotal > 0 ? options.slice(0, optionsTotal) : options;

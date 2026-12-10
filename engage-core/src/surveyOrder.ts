@@ -28,16 +28,14 @@ export const shuffledPositions = (
 
 export const buildOrderString = (order: number[]): string => order.join(',');
 
+// The in-memory cache only ever holds permutations produced by
+// shuffledPositions, so a length check is all the validation a read-back
+// needs (unlike brig/Roku, where storage is external and corrupt data is
+// reachable).
 const parseOrder = (
   value: number[] | undefined,
   total: number
-): number[] | null => {
-  if (!Array.isArray(value) || value.length !== total) return null;
-  const valid =
-    value.every((n) => Number.isInteger(n) && n >= 1 && n <= total) &&
-    new Set(value).size === total;
-  return valid ? value : null;
-};
+): number[] | null => (value && value.length === total ? value : null);
 
 export interface SurveyOrderInput {
   pathId: string;

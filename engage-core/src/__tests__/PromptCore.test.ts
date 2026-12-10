@@ -2475,6 +2475,26 @@ describe('extractModalParams — survey options (AIENG-30)', () => {
     ]);
   });
 
+  it('defaults label/value to empty strings for partial option entries', () => {
+    const actions = makeActions({
+      rf_retention_survey_options_total: '1',
+      rf_retention_survey_option_1_value: 'a', // label key missing entirely
+    } as any);
+    const params = extractModalParams(makePathItem({ actions }), 400, 800);
+    expect(params.surveyOptions).toEqual([
+      { label: '', value: 'a', position: 1 },
+    ]);
+
+    const labelOnly = makeActions({
+      rf_retention_survey_options_total: '1',
+      rf_retention_survey_option_1_label: 'A', // value key missing entirely
+    } as any);
+    const params2 = extractModalParams(makePathItem({ actions: labelOnly }), 400, 800);
+    expect(params2.surveyOptions).toEqual([
+      { label: 'A', value: '', position: 1 },
+    ]);
+  });
+
   it('supports more than five options', () => {
     const actions: any = makeActions({
       rf_retention_survey_options_total: '10',
@@ -2495,7 +2515,8 @@ describe('extractModalParams — survey options (AIENG-30)', () => {
 
 describe('PromptCore.getSurveyOrder (AIENG-30)', () => {
   function makeCoreWithSurvey(actions: Record<string, any>) {
-    const core = new PromptCore('app-1', 'user-1', makeDevice(), 'https://test');
+    fetchMock.mockResolvedValue(makeOkResponse(makeActionsData()));
+    const core = new PromptCore('app-1', 'user-1', makeDevice(), makeLocalStorage());
     const path = makePathItem({ actions: actions as any });
     return { core, path };
   }
@@ -2521,6 +2542,13 @@ describe('PromptCore.getSurveyOrder (AIENG-30)', () => {
     expect(first.orderString).toBe(first.order!.join(','));
     // same user+path within the session: same order
     expect(core.getSurveyOrder(path)).toEqual(first);
+  });
+
+  it('returns null when the randomization flag is on but options_total is absent', () => {
+    const { core, path } = makeCoreWithSurvey({
+      rf_retention_survey_randomize_option_order: 'true',
+    });
+    expect(core.getSurveyOrder(path)).toEqual({ order: null, orderString: null });
   });
 
   it('returns null for fewer than two options', () => {

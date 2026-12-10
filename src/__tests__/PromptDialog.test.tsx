@@ -5,7 +5,10 @@ import type { PathItem } from '@recurly/engage-core';
 // ── mocks ──────────────────────────────────────────────────────────────
 
 const mockOnEvent = jest.fn();
-const mockGetSurveyOrder = jest.fn(() => ({ order: null, orderString: null }));
+const mockGetSurveyOrder = jest.fn<
+  { order: number[] | null; orderString: string | null },
+  []
+>(() => ({ order: null, orderString: null }));
 
 const mockState = {
   timerFont: undefined as string | undefined,
@@ -774,7 +777,7 @@ describe('PromptDialog', () => {
     const { Text: RNText } = require('react-native');
     const optionText = tree.root
       .findAllByType(RNText)
-      .find((t: any) => t.props.children === 'Option 1');
+      .find((t: any) => t.props.children === 'Option 1')!;
     expect(optionText.props.style.fontSize).toBe(13); // (23.4 - 4) / 1.4 floored
     expect(optionText.props.style.fontSize).toBeLessThanOrEqual(20);
   });
