@@ -699,42 +699,137 @@ describe('PromptDialog', () => {
     });
   });
 
-  it('compacts survey rows when the measured area cannot fit them (AIENG-30)', () => {
+  // ── survey layout: measure → fit (AIENG-30) ─────────────────────────────
+
+  const fireLayouts = async (
+    instance: any,
+    heights: { modal: number; close: number; buttons: number }
+  ) => {
+    const { ImageBackground: IB, View: RNView } = require('react-native');
+    await act(async () => {
+      instance.root.findByType(IB).props.onLayout({
+        nativeEvent: { layout: { height: heights.modal } },
+      });
+      const layoutViews = instance.root
+        .findAllByType(RNView)
+        .filter((v: any) => typeof v.props.onLayout === 'function');
+      // [close-bar wrapper, buttonRoot] in tree order
+      layoutViews[0].props.onLayout({
+        nativeEvent: { layout: { height: heights.close } },
+      });
+      layoutViews[1].props.onLayout({
+        nativeEvent: { layout: { height: heights.buttons } },
+      });
+    });
+  };
+
+  const makeSurveyParams = (overrides: Record<string, any> = {}) =>
+    makeModalParams({
+      surveySelected: true,
+      surveyOptionsTotal: 10,
+      surveyOptionsFontSize: '20',
+      surveyOptions: Array.from({ length: 10 }, (_, i) => ({
+        label: `Option ${i + 1}`,
+        value: `opt-${i + 1}`,
+        position: i + 1,
+      })),
+      closeButtonEnabled: false,
+      countDown: 0,
+      ...overrides,
+    });
+
+  it('gives the survey modal a measured max height instead of a fixed one', () => {
+    mockExtractModalParams.mockReturnValue(makeSurveyParams());
+    const path = makePath();
+    tree = create(<PromptDialog path={path} onEvent={onEvent} />);
+
+    const { ImageBackground: IB } = require('react-native');
+    const style = tree.root.findByType(IB).props.style;
+    expect(style.maxHeight).toBeGreaterThan(0);
+    expect(style.minHeight).toBeGreaterThan(0);
+    expect(style.height).toBeUndefined();
+  });
+
+  it('keeps the configured fixed height for non-survey dialogs', () => {
+    mockExtractModalParams.mockReturnValue(makeModalParams());
+    const path = makePath();
+    tree = create(<PromptDialog path={path} onEvent={onEvent} />);
+
+    const { ImageBackground: IB } = require('react-native');
+    const style = tree.root.findByType(IB).props.style;
+    expect(style.height).toBeDefined();
+    expect(style.maxHeight).toBeUndefined();
+  });
+
+  it('compacts survey rows against the measured space when the cap clips them', async () => {
+    mockExtractModalParams.mockReturnValue(makeSurveyParams());
+    const path = makePath();
+    await act(async () => {
+      tree = create(<PromptDialog path={path} onEvent={onEvent} />);
+    });
+    // modal capped at 400, chrome (close 50 + buttons 100 + top margin 16)
+    // leaves 234 for 10 rows: authored 20px rows (28px pitch) cannot fit
+    await fireLayouts(tree, { modal: 400, close: 50, buttons: 100 });
+
+    const { Text: RNText } = require('react-native');
+    const optionText = tree.root
+      .findAllByType(RNText)
+      .find((t: any) => t.props.children === 'Option 1');
+    expect(optionText.props.style.fontSize).toBe(13); // (23.4 - 4) / 1.4 floored
+    expect(optionText.props.style.fontSize).toBeLessThanOrEqual(20);
+  });
+
+  it('falls back to scrolling only when rows mathematically cannot fit', async () => {
+    mockExtractModalParams.mockReturnValue(makeSurveyParams());
+    const path = makePath();
+    await act(async () => {
+      tree = create(<PromptDialog path={path} onEvent={onEvent} />);
+    });
+    // 134px for 10 rows -> 13.4px pitch < 12*1.4+4 floor
+    await fireLayouts(tree, { modal: 300, close: 50, buttons: 100 });
+
+    const { ScrollView } = require('react-native');
+    expect(tree.root.findAllByType(ScrollView).length).toBeGreaterThan(0);
+  });
+
+  it('does not scroll when compacted rows fit the measured space', async () => {
+    mockExtractModalParams.mockReturnValue(makeSurveyParams());
+    const path = makePath();
+    await act(async () => {
+      tree = create(<PromptDialog path={path} onEvent={onEvent} />);
+    });
+    await fireLayouts(tree, { modal: 400, close: 50, buttons: 100 });
+
+    const { ScrollView } = require('react-native');
+    expect(tree.root.findAllByType(ScrollView).length).toBe(0);
+  });
+
+  it('falls back to a 90% button width when the authoring omits sizes', () => {
     mockExtractModalParams.mockReturnValue(
-      makeModalParams({
-        surveySelected: true,
-        surveyOptionsTotal: 10,
-        surveyOptionsFontSize: '20',
-        surveyOptions: Array.from({ length: 10 }, (_, i) => ({
-          label: `Option ${i + 1}`,
-          value: `opt-${i + 1}`,
-          position: i + 1,
-        })),
-        closeButtonEnabled: false,
-        countDown: 0,
-      })
+      makeSurveyParams({ buttonWidth: 0, buttonWidthPercent: undefined })
     );
     const path = makePath();
     tree = create(<PromptDialog path={path} onEvent={onEvent} />);
 
-    const { View: RNView, Text: RNText } = require('react-native');
-    const area = tree.root
+    const { View: RNView } = require('react-native');
+    const wide = tree.root
       .findAllByType(RNView)
-      .find((v: any) => typeof v.props.onLayout === 'function');
-    expect(area).toBeTruthy();
+      .some((v: any) => v.props.style?.width === '90%');
+    expect(wide).toBe(true);
+  });
 
-    // 10 rows need ~360px; only 120px available -> rows must compact
-    act(() => {
-      area.props.onLayout({
-        nativeEvent: { layout: { height: 120 } },
-      });
+  it('renders the survey question text (AIENG-30)', () => {
+    mockExtractModalParams.mockReturnValue(makeSurveyParams());
+    const path = makePath({
+      rf_retention_message: 'Why are you leaving?',
     });
+    tree = create(<PromptDialog path={path} onEvent={onEvent} />);
 
-    const optionText = tree.root
+    const { Text: RNText } = require('react-native');
+    const labels = tree.root
       .findAllByType(RNText)
-      .find((t: any) => t.props.children === 'Option 1');
-    expect(optionText.props.style.fontSize).toBeLessThan(20);
-    expect(optionText.props.style.fontSize).toBeGreaterThanOrEqual(12);
+      .map((t: any) => t.props.children);
+    expect(labels).toContain('Why are you leaving?');
   });
 
   it('uses fallback fontSize 14 when surveyOptionsFontSize is not a valid number', () => {
