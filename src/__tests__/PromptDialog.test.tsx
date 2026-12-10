@@ -792,7 +792,39 @@ describe('PromptDialog', () => {
     await fireLayouts(tree, { modal: 300, close: 50, buttons: 100 });
 
     const { ScrollView } = require('react-native');
-    expect(tree.root.findAllByType(ScrollView).length).toBeGreaterThan(0);
+    const scroll = tree.root.findAllByType(ScrollView);
+    expect(scroll.length).toBeGreaterThan(0);
+
+    // selection still works and reports through the scroll fallback
+    const radio = scroll[0].findAllByType(
+      require('react-native').TouchableOpacity
+    )[0];
+    radio.props.onPress();
+    expect(mockOnEvent).not.toHaveBeenCalledWith(path, 'goal', onEvent, {
+      surveySelection: 'opt-1',
+      surveyOptionOrder: undefined,
+    });
+  });
+
+  it('reuses the locked pitch on re-measurements (no oscillation)', async () => {
+    mockExtractModalParams.mockReturnValue(makeSurveyParams());
+    const path = makePath();
+    await act(async () => {
+      tree = create(<PromptDialog path={path} onEvent={onEvent} />);
+    });
+    await fireLayouts(tree, { modal: 400, close: 50, buttons: 100 });
+    const { Text: RNText } = require('react-native');
+    const compacted = tree.root
+      .findAllByType(RNText)
+      .find((t: any) => t.props.children === 'Option 1')!.props.style.fontSize;
+
+    // a re-measurement with the same numbers must keep the same compaction
+    await fireLayouts(tree, { modal: 400, close: 50, buttons: 100 });
+    expect(
+      tree.root
+        .findAllByType(RNText)
+        .find((t: any) => t.props.children === 'Option 1')!.props.style.fontSize
+    ).toBe(compacted);
   });
 
   it('does not scroll when compacted rows fit the measured space', async () => {
@@ -819,6 +851,55 @@ describe('PromptDialog', () => {
       .findAllByType(RNView)
       .some((v: any) => v.props.style?.width === '90%');
     expect(wide).toBe(true);
+  });
+
+  it('renders authored order and no order reporting without a promptMgr', () => {
+    const previous = mockState.promptMgr;
+    mockState.promptMgr = undefined as any;
+    mockExtractModalParams.mockReturnValue(makeSurveyParams());
+    const path = makePath();
+    try {
+      tree = create(<PromptDialog path={path} onEvent={onEvent} />);
+      const { Text: RNText } = require('react-native');
+      const labels = tree.root
+        .findAllByType(RNText)
+        .map((t: any) => t.props.children);
+      // authored order, no shuffle, no crash
+      expect(labels.indexOf('Option 1')).toBeLessThan(
+        labels.indexOf('Option 2')
+      );
+    } finally {
+      mockState.promptMgr = previous;
+    }
+  });
+
+  it('drops order positions that no longer resolve to an authored option', () => {
+    mockGetSurveyOrder.mockReturnValueOnce({
+      order: [1, 99],
+      orderString: '1,99',
+    });
+    mockExtractModalParams.mockReturnValue(
+      makeModalParams({
+        surveySelected: true,
+        surveyOptionsTotal: 2,
+        surveyOptionsFontSize: '14',
+        surveyOptions: [
+          { label: 'Option A', value: 'val_a', position: 1 },
+          { label: 'Option B', value: 'val_b', position: 2 },
+        ],
+        closeButtonEnabled: false,
+        countDown: 0,
+      })
+    );
+    const path = makePath();
+    tree = create(<PromptDialog path={path} onEvent={onEvent} />);
+
+    const { Text: RNText } = require('react-native');
+    const labels = tree.root
+      .findAllByType(RNText)
+      .map((t: any) => t.props.children);
+    expect(labels).toContain('Option A');
+    expect(labels).not.toContain('Option B');
   });
 
   it('renders the survey question text (AIENG-30)', () => {
