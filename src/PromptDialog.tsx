@@ -54,18 +54,8 @@ export const PromptDialog = ({
     buttonBorderThickness,
     animationType,
     surveySelected,
-    surveyOptionsTotal,
     surveyOptionsFontSize,
-    surveyOption1Label,
-    surveyOption2Label,
-    surveyOption3Label,
-    surveyOption4Label,
-    surveyOption5Label,
-    surveyOption1Value,
-    surveyOption2Value,
-    surveyOption3Value,
-    surveyOption4Value,
-    surveyOption5Value,
+    surveyOptions,
     fillColor,
     buttonFontSize,
   } = modalParams;
@@ -74,8 +64,26 @@ export const PromptDialog = ({
     state: { promptMgr, buttonFont },
   } = usePrompt();
 
+  const surveyOrder = React.useMemo(
+    () => promptMgr?.getSurveyOrder(path) ?? { order: null, orderString: null },
+    [path, promptMgr]
+  );
+  const displayedSurveyOptions = React.useMemo(
+    () =>
+      surveyOrder.order
+        ? surveyOrder.order.flatMap((position) => {
+            const option = surveyOptions[position - 1];
+            return option ? [option] : [];
+          })
+        : surveyOptions,
+    [surveyOptions, surveyOrder.order]
+  );
+  const surveyExtras = {
+    surveyOptionOrder: surveyOrder.orderString ?? undefined,
+  };
+
   React.useEffect(() => {
-    promptMgr?.onEvent(path, 'impression', onEvent);
+    promptMgr?.onEvent(path, 'impression', onEvent, surveyExtras);
   }, [promptMgr]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const getModelHeight = () => modalHeight * (Platform.isTV ? 0.75 : 1);
@@ -84,14 +92,6 @@ export const PromptDialog = ({
     null
   );
 
-  const surveyOptions = [
-    { label: surveyOption1Label, value: surveyOption1Value },
-    { label: surveyOption2Label, value: surveyOption2Value },
-    { label: surveyOption3Label, value: surveyOption3Value },
-    { label: surveyOption4Label, value: surveyOption4Value },
-    { label: surveyOption5Label, value: surveyOption5Value },
-  ].slice(0, surveyOptionsTotal);
-
   // @ts-ignore
   const bkImgUrl = path.actions[imageFieldName];
   return (
@@ -99,7 +99,9 @@ export const PromptDialog = ({
       animationType={animationType}
       transparent={true}
       visible={true}
-      onRequestClose={() => promptMgr?.onEvent(path, 'dismiss', onEvent)}
+      onRequestClose={() =>
+        promptMgr?.onEvent(path, 'dismiss', onEvent, surveyExtras)
+      }
     >
       <View
         // @ts-ignore
@@ -122,13 +124,15 @@ export const PromptDialog = ({
         >
           <CloseBar
             params={modalParams}
-            close={(reason) => promptMgr?.onEvent(path, reason, onEvent)}
+            close={(reason) =>
+              promptMgr?.onEvent(path, reason, onEvent, surveyExtras)
+            }
             external={{ closeButtonColor: '#000000', ...external }}
           />
           <View style={styles.modalContent}>
             <View style={styles.surveyContainer}>
               {surveySelected &&
-                surveyOptions.map((option, index) => (
+                displayedSurveyOptions.map((option, index) => (
                   <TouchableOpacity
                     key={index}
                     style={styles.radioOption}
@@ -178,6 +182,7 @@ export const PromptDialog = ({
                     onPress={() =>
                       promptMgr?.onEvent(path, 'goal', onEvent, {
                         surveySelection: selectedOption,
+                        ...surveyExtras,
                       })
                     }
                   />
@@ -223,7 +228,9 @@ export const PromptDialog = ({
                       marginBottom: buttonBottomPadding,
                       backgroundColor: button3.bgColor,
                     }}
-                    onPress={() => promptMgr?.onEvent(path, 'decline', onEvent)}
+                    onPress={() =>
+                      promptMgr?.onEvent(path, 'decline', onEvent, surveyExtras)
+                    }
                   />
                 </View>
               )}

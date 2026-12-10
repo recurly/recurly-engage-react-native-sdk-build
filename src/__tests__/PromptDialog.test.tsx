@@ -5,6 +5,7 @@ import type { PathItem } from '@recurly/engage-core';
 // ── mocks ──────────────────────────────────────────────────────────────
 
 const mockOnEvent = jest.fn();
+const mockGetSurveyOrder = jest.fn(() => ({ order: null, orderString: null }));
 
 const mockState = {
   timerFont: undefined as string | undefined,
@@ -12,6 +13,7 @@ const mockState = {
   legalTextFont: undefined as string | undefined,
   promptMgr: {
     onEvent: mockOnEvent,
+    getSurveyOrder: mockGetSurveyOrder,
   },
   prompt: { delaySeconds: 0 },
 };
@@ -99,6 +101,11 @@ function makeModalParams(overrides: Record<string, any> = {}) {
     closeButtonEnabled: true,
     modallessDismissable: false,
     animationType: 'slide' as const,
+    surveySelected: false,
+    surveyOptionsTotal: 0,
+    surveyOptionsFontSize: '14',
+    surveyOptions: [],
+    surveyRandomizeOrder: false,
     ...overrides,
   };
 }
@@ -158,7 +165,9 @@ describe('PromptDialog', () => {
       tree = create(<PromptDialog path={path} onEvent={onEvent} />);
     });
 
-    expect(mockOnEvent).toHaveBeenCalledWith(path, 'impression', onEvent);
+    expect(mockOnEvent).toHaveBeenCalledWith(path, 'impression', onEvent, {
+  surveyOptionOrder: undefined,
+});
   });
 
   it('renders ImageBackground with composite image uri', () => {
@@ -201,7 +210,9 @@ describe('PromptDialog', () => {
       modal.props.onRequestClose();
     });
 
-    expect(mockOnEvent).toHaveBeenCalledWith(path, 'dismiss', onEvent);
+    expect(mockOnEvent).toHaveBeenCalledWith(path, 'dismiss', onEvent, {
+  surveyOptionOrder: undefined,
+});
   });
 
   it('passes path and screen dimensions to extractModalParams', () => {
@@ -281,7 +292,9 @@ describe('PromptDialog', () => {
       buttons[2]!.props.onPress();
     });
 
-    expect(mockOnEvent).toHaveBeenCalledWith(path, 'decline', onEvent);
+    expect(mockOnEvent).toHaveBeenCalledWith(path, 'decline', onEvent, {
+  surveyOptionOrder: undefined,
+});
   });
 
   it('does not render button2 when it is undefined', () => {
@@ -401,7 +414,9 @@ describe('PromptDialog', () => {
       closeButtons[0]!.props.onPress();
     });
 
-    expect(mockOnEvent).toHaveBeenCalledWith(path, 'dismiss', onEvent);
+    expect(mockOnEvent).toHaveBeenCalledWith(path, 'dismiss', onEvent, {
+  surveyOptionOrder: undefined,
+});
   });
 
   it('CloseBar calls timeout onEvent when countdown expires', async () => {
@@ -422,7 +437,9 @@ describe('PromptDialog', () => {
       jest.advanceTimersByTime(1000);
     });
 
-    expect(mockOnEvent).toHaveBeenCalledWith(path, 'timeout', onEvent);
+    expect(mockOnEvent).toHaveBeenCalledWith(path, 'timeout', onEvent, {
+  surveyOptionOrder: undefined,
+});
   });
 
   it('forwards external closeButtonColor to CloseBar', () => {
@@ -588,10 +605,10 @@ describe('PromptDialog', () => {
         surveySelected: true,
         surveyOptionsTotal: 2,
         surveyOptionsFontSize: '14',
-        surveyOption1Label: 'Option A',
-        surveyOption1Value: 'val_a',
-        surveyOption2Label: 'Option B',
-        surveyOption2Value: 'val_b',
+        surveyOptions: [
+          { label: 'Option A', value: 'val_a', position: 1 },
+          { label: 'Option B', value: 'val_b', position: 2 },
+        ],
         closeButtonEnabled: false,
         countDown: 0,
       })
@@ -616,8 +633,7 @@ describe('PromptDialog', () => {
         surveySelected: true,
         surveyOptionsTotal: 1,
         surveyOptionsFontSize: '14',
-        surveyOption1Label: 'Only Option',
-        surveyOption1Value: 'choice_1',
+        surveyOptions: [{ label: 'Only Option', value: 'choice_1', position: 1 }],
         closeButtonEnabled: false,
         countDown: 0,
       })
@@ -645,8 +661,7 @@ describe('PromptDialog', () => {
         surveySelected: true,
         surveyOptionsTotal: 1,
         surveyOptionsFontSize: 'invalid',
-        surveyOption1Label: 'Option',
-        surveyOption1Value: 'v1',
+        surveyOptions: [{ label: 'Option', value: 'v1', position: 1 }],
         closeButtonEnabled: false,
         countDown: 0,
       })

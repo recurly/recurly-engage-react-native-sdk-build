@@ -1,5 +1,10 @@
 import { PromptApi } from './PromptApi';
 import {
+  buildOrderString,
+  createSurveyOrderTracker,
+  isSurveyRandomized,
+} from './surveyOrder';
+import {
   PathType,
   PromptResultCode,
   InlineType,
@@ -12,6 +17,7 @@ import type {
   PathItem,
   LocalStorage,
   ModalParameters,
+  SurveyOption,
   VideoModalParameters,
   PromptResult,
   InlineParams,
@@ -238,6 +244,37 @@ const getPopupSize = (
   return popupSize;
 };
 
+/**
+ * Parses rf_retention_survey_option_{N}_label/_value keys into authored-order
+ * SurveyOptions, sliced to the authored total.
+ */
+const parseSurveyOptions = (
+  actions: PathItem['actions'],
+  optionsTotal: number
+): SurveyOption[] => {
+  const byPosition = new Map<number, Partial<SurveyOption>>();
+  for (const key of Object.keys(
+    actions as unknown as Record<string, unknown>
+  )) {
+    const match = key.match(/^rf_retention_survey_option_(\d+)_(label|value)$/);
+    if (!match) continue;
+    const position = parseInt(match[1] ?? '0', 10);
+    const entry = byPosition.get(position) ?? { position };
+    entry[match[2] as 'label' | 'value'] = String(
+      (actions as unknown as Record<string, unknown>)[key] ?? ''
+    );
+    byPosition.set(position, entry);
+  }
+  const options = Array.from(byPosition.values())
+    .map((entry) => ({
+      label: entry.label ?? '',
+      value: entry.value ?? '',
+      position: entry.position ?? 0,
+    }))
+    .sort((a, b) => a.position - b.position);
+  return optionsTotal > 0 ? options.slice(0, optionsTotal) : options;
+};
+
 export const extractModalParams = (
   path: PathItem,
   screenWidth: number,
@@ -268,16 +305,6 @@ export const extractModalParams = (
       rf_retention_survey_selected = 'false',
       rf_retention_survey_options_total = '0',
       rf_retention_survey_options_font_size = '16px',
-      rf_retention_survey_option_1_label = '',
-      rf_retention_survey_option_2_label = '',
-      rf_retention_survey_option_3_label = '',
-      rf_retention_survey_option_4_label = '',
-      rf_retention_survey_option_5_label = '',
-      rf_retention_survey_option_1_value = '',
-      rf_retention_survey_option_2_value = '',
-      rf_retention_survey_option_3_value = '',
-      rf_retention_survey_option_4_value = '',
-      rf_retention_survey_option_5_value = '',
       rf_retention_survey_top_margin = '0px',
       rf_settings_fill_color = '#FFFFFF',
     },
@@ -423,16 +450,13 @@ export const extractModalParams = (
     surveySelected: rf_retention_survey_selected === 'true',
     surveyOptionsTotal: parseInt(rf_retention_survey_options_total, 10),
     surveyOptionsFontSize: rf_retention_survey_options_font_size,
-    surveyOption1Label: rf_retention_survey_option_1_label,
-    surveyOption2Label: rf_retention_survey_option_2_label,
-    surveyOption3Label: rf_retention_survey_option_3_label,
-    surveyOption4Label: rf_retention_survey_option_4_label,
-    surveyOption5Label: rf_retention_survey_option_5_label,
-    surveyOption1Value: rf_retention_survey_option_1_value,
-    surveyOption2Value: rf_retention_survey_option_2_value,
-    surveyOption3Value: rf_retention_survey_option_3_value,
-    surveyOption4Value: rf_retention_survey_option_4_value,
-    surveyOption5Value: rf_retention_survey_option_5_value,
+    surveyOptions: parseSurveyOptions(
+      path.actions,
+      parseInt(rf_retention_survey_options_total, 10)
+    ),
+    surveyRandomizeOrder: isSurveyRandomized(
+      path.actions as unknown as Record<string, string | undefined>
+    ),
     surveyTopMargin: rf_retention_survey_top_margin,
     fillColor: rf_settings_fill_color,
   };
@@ -492,6 +516,7 @@ export class PromptCore {
   private currentScreenName: string;
   private actions?: ActionsData = undefined;
   private localStorage: LocalStorageUtils;
+  private surveyOrderTracker = createSurveyOrderTracker();
   private privacyConsentCategories?: PrivacyConsentCategory[];
 
   private async pingHandler(): Promise<void> {
@@ -541,6 +566,33 @@ export class PromptCore {
 
   getApi(): PromptApi {
     return this.api;
+  }
+
+  /** Rendered option order for a survey path; null when randomization is off. */
+  getSurveyOrder(path: PathItem): {
+    order: number[] | null;
+    orderString: string | null;
+  } {
+    const actions = path.actions as unknown as Record<
+      string,
+      string | undefined
+    >;
+    if (!isSurveyRandomized(actions)) {
+      return { order: null, orderString: null };
+    }
+    const optionsTotal = parseInt(
+      actions.rf_retention_survey_options_total ?? '0',
+      10
+    );
+    const order = this.surveyOrderTracker.getRenderedOrder({
+      pathId: path.id,
+      userId: this.api.getUserId(),
+      optionsTotal,
+    });
+    if (!order) {
+      return { order: null, orderString: null };
+    }
+    return { order, orderString: buildOrderString(order) };
   }
 
   getPaths(): PathItem[] {

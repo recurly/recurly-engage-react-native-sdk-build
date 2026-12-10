@@ -291,6 +291,13 @@ export interface ModalButton {
   position_y: number;
 }
 
+/** One authored survey option; `position` is its 1-based authored index. */
+export interface SurveyOption {
+  label: string;
+  value: string;
+  position: number;
+}
+
 export interface ModalParameters {
   modalWidth: number;
   modalHeight: number;
@@ -321,16 +328,9 @@ export interface ModalParameters {
   surveySelected: boolean;
   surveyOptionsTotal: number;
   surveyOptionsFontSize: string;
-  surveyOption1Label: string;
-  surveyOption2Label: string;
-  surveyOption3Label: string;
-  surveyOption4Label: string;
-  surveyOption5Label: string;
-  surveyOption1Value: string;
-  surveyOption2Value: string;
-  surveyOption3Value: string;
-  surveyOption4Value: string;
-  surveyOption5Value: string;
+  /** Authored survey options in authored order. */
+  surveyOptions: SurveyOption[];
+  surveyRandomizeOrder: boolean;
   surveyTopMargin: string;
   fillColor: string;
 }

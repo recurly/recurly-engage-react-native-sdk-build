@@ -151,12 +151,17 @@ export class PromptApi {
     await getJson(response, true);
   }
 
-  async impression(pathId: string, actionGroupId?: string): Promise<void> {
+  async impression(
+    pathId: string,
+    actionGroupId?: string,
+    surveyOptionOrder?: string
+  ): Promise<void> {
     this.checkUserId();
     const url = this.buildUrl(
       `paths/${pathId}/impression`,
       this.buildUserParams({
         action_group_id: actionGroupId,
+        survey_option_order: surveyOptionOrder,
       })
     );
     const response = await this.loggedFetch(url, {
@@ -169,7 +174,8 @@ export class PromptApi {
   async dismiss(
     pathId: string,
     reason: string,
-    actionGroupId?: string
+    actionGroupId?: string,
+    surveyOptionOrder?: string
   ): Promise<void> {
     this.checkUserId();
     const url = this.buildUrl(
@@ -177,6 +183,7 @@ export class PromptApi {
       this.buildUserParams({
         action_group_id: actionGroupId,
         click: reason,
+        survey_option_order: surveyOptionOrder,
       })
     );
     const response = await this.loggedFetch(url, {
@@ -191,7 +198,8 @@ export class PromptApi {
     actionGroupId?: string,
     actionType?: string,
     acceptType?: string,
-    surveySelection?: string
+    surveySelection?: string,
+    surveyOptionOrder?: string
   ): Promise<void> {
     this.checkUserId();
     const url = this.buildUrl(
@@ -201,6 +209,7 @@ export class PromptApi {
         action_type: actionType, // ignored by server
         accept_type: acceptType,
         survey_input_value: surveySelection,
+        survey_option_order: surveyOptionOrder,
       })
     );
     const response = await this.loggedFetch(url, {
