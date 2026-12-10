@@ -292,6 +292,21 @@ describe('PromptApi', () => {
       expect(url).toContain('accept_type=primary');
     });
 
+    it('sends survey_option_order when provided (AIENG-30)', async () => {
+      fetchMock.mockResolvedValue(makeOkResponse());
+      await api.goal('path-1', 'group-1', undefined, undefined, 'a', '5,3,2,4,1');
+      const [url] = fetchMock.mock.calls[0];
+      expect(url).toContain('survey_input_value=a');
+      expect(url).toContain('survey_option_order=5%2C3%2C2%2C4%2C1');
+    });
+
+    it('omits survey_option_order when not provided (AIENG-30)', async () => {
+      fetchMock.mockResolvedValue(makeOkResponse());
+      await api.goal('path-1');
+      const [url] = fetchMock.mock.calls[0];
+      expect(url).not.toContain('survey_option_order');
+    });
+
     it('throws when both userId and anonymousId are empty', async () => {
       const emptyApi = new PromptApi('app-123', '', mockDevice);
       await expect(emptyApi.goal('path-1')).rejects.toThrow(

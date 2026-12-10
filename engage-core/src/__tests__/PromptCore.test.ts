@@ -2425,3 +2425,137 @@ describe('extractInlineParams — accessibility_label', () => {
     expect(params.accessibilityLabel).toBe('bottom banner prompt');
   });
 });
+
+describe('extractModalParams — survey options (AIENG-30)', () => {
+  it('parses option label/value pairs by pattern, in authored order', () => {
+    const actions = makeActions({
+      rf_retention_survey_selected: 'true',
+      rf_retention_survey_options_total: '3',
+      rf_retention_survey_option_1_label: 'A',
+      rf_retention_survey_option_1_value: 'a',
+      rf_retention_survey_option_2_label: 'B',
+      rf_retention_survey_option_2_value: 'b',
+      rf_retention_survey_option_3_label: 'C',
+      rf_retention_survey_option_3_value: 'c',
+    } as any);
+    const params = extractModalParams(makePathItem({ actions }), 400, 800);
+    expect(params.surveyOptions).toEqual([
+      { label: 'A', value: 'a', position: 1 },
+      { label: 'B', value: 'b', position: 2 },
+      { label: 'C', value: 'c', position: 3 },
+    ]);
+  });
+
+  it('handles non-contiguous authored positions', () => {
+    const actions = makeActions({
+      rf_retention_survey_options_total: '2',
+      rf_retention_survey_option_1_label: 'A',
+      rf_retention_survey_option_1_value: 'a',
+      rf_retention_survey_option_5_label: 'E',
+      rf_retention_survey_option_5_value: 'e',
+    } as any);
+    const params = extractModalParams(makePathItem({ actions }), 400, 800);
+    expect(params.surveyOptions).toEqual([
+      { label: 'A', value: 'a', position: 1 },
+      { label: 'E', value: 'e', position: 5 },
+    ]);
+  });
+
+  it('slices to options_total when more pairs exist', () => {
+    const actions = makeActions({
+      rf_retention_survey_options_total: '1',
+      rf_retention_survey_option_1_label: 'A',
+      rf_retention_survey_option_1_value: 'a',
+      rf_retention_survey_option_2_label: 'B',
+      rf_retention_survey_option_2_value: 'b',
+    } as any);
+    const params = extractModalParams(makePathItem({ actions }), 400, 800);
+    expect(params.surveyOptions).toEqual([
+      { label: 'A', value: 'a', position: 1 },
+    ]);
+  });
+
+  it('defaults label/value to empty strings for partial option entries', () => {
+    const actions = makeActions({
+      rf_retention_survey_options_total: '1',
+      rf_retention_survey_option_1_value: 'a', // label key missing entirely
+    } as any);
+    const params = extractModalParams(makePathItem({ actions }), 400, 800);
+    expect(params.surveyOptions).toEqual([
+      { label: '', value: 'a', position: 1 },
+    ]);
+
+    const labelOnly = makeActions({
+      rf_retention_survey_options_total: '1',
+      rf_retention_survey_option_1_label: 'A', // value key missing entirely
+    } as any);
+    const params2 = extractModalParams(makePathItem({ actions: labelOnly }), 400, 800);
+    expect(params2.surveyOptions).toEqual([
+      { label: 'A', value: '', position: 1 },
+    ]);
+  });
+
+  it('supports more than five options', () => {
+    const actions: any = makeActions({
+      rf_retention_survey_options_total: '10',
+    });
+    for (let i = 1; i <= 10; i++) {
+      actions[`rf_retention_survey_option_${i}_label`] = `L${i}`;
+      actions[`rf_retention_survey_option_${i}_value`] = `v${i}`;
+    }
+    const params = extractModalParams(makePathItem({ actions }), 400, 800);
+    expect(params.surveyOptions).toHaveLength(10);
+    expect(params.surveyOptions[9]).toEqual({
+      label: 'L10',
+      value: 'v10',
+      position: 10,
+    });
+  });
+});
+
+describe('PromptCore.getSurveyOrder (AIENG-30)', () => {
+  function makeCoreWithSurvey(actions: Record<string, any>) {
+    fetchMock.mockResolvedValue(makeOkResponse(makeActionsData()));
+    const core = new PromptCore('app-1', 'user-1', makeDevice(), makeLocalStorage());
+    const path = makePathItem({ actions: actions as any });
+    return { core, path };
+  }
+
+  it('returns null order when randomization is off', () => {
+    const { core, path } = makeCoreWithSurvey({
+      rf_retention_survey_options_total: '3',
+      rf_retention_survey_randomize_option_order: 'false',
+      rf_retention_survey_option_1_label: 'A',
+      rf_retention_survey_option_1_value: 'a',
+    });
+    expect(core.getSurveyOrder(path)).toEqual({ order: null, orderString: null });
+  });
+
+  it('returns the cached order and string when randomization is on', () => {
+    const { core, path } = makeCoreWithSurvey({
+      rf_retention_survey_options_total: '3',
+      rf_retention_survey_randomize_option_order: 'true',
+    });
+    const first = core.getSurveyOrder(path);
+    expect(first.order).toHaveLength(3);
+    expect([...first.order!].sort((a, b) => a - b)).toEqual([1, 2, 3]);
+    expect(first.orderString).toBe(first.order!.join(','));
+    // same user+path within the session: same order
+    expect(core.getSurveyOrder(path)).toEqual(first);
+  });
+
+  it('returns null when the randomization flag is on but options_total is absent', () => {
+    const { core, path } = makeCoreWithSurvey({
+      rf_retention_survey_randomize_option_order: 'true',
+    });
+    expect(core.getSurveyOrder(path)).toEqual({ order: null, orderString: null });
+  });
+
+  it('returns null for fewer than two options', () => {
+    const { core, path } = makeCoreWithSurvey({
+      rf_retention_survey_options_total: '1',
+      rf_retention_survey_randomize_option_order: 'true',
+    });
+    expect(core.getSurveyOrder(path)).toEqual({ order: null, orderString: null });
+  });
+});

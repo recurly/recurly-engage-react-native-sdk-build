@@ -334,7 +334,12 @@ export class PromptManager extends PromptCore {
     (async () => {
       switch (reason) {
         case 'timeout':
-          await this.getApi().dismiss(id, 'timeout', action_group_id);
+          await this.getApi().dismiss(
+            id,
+            'timeout',
+            action_group_id,
+            extra?.surveyOptionOrder
+          );
           if (path_type !== PathType.HORIZONTAL) {
             await this.getLocalStorage().createNewOverlayKey(
               id,
@@ -343,7 +348,12 @@ export class PromptManager extends PromptCore {
           }
           break;
         case 'dismiss':
-          await this.getApi().dismiss(id, 'dismiss', action_group_id);
+          await this.getApi().dismiss(
+            id,
+            'dismiss',
+            action_group_id,
+            extra?.surveyOptionOrder
+          );
           if (path_type !== PathType.HORIZONTAL) {
             await this.getLocalStorage().createNewOverlayKey(
               id,
@@ -352,7 +362,11 @@ export class PromptManager extends PromptCore {
           }
           break;
         case 'impression':
-          await this.getApi().impression(path.id, path.action_group_id);
+          await this.getApi().impression(
+            path.id,
+            path.action_group_id,
+            extra?.surveyOptionOrder
+          );
 
           break;
         case 'goal':
@@ -361,7 +375,8 @@ export class PromptManager extends PromptCore {
             action_group_id,
             undefined,
             undefined,
-            extra?.surveySelection
+            extra?.surveySelection,
+            extra?.surveyOptionOrder
           );
           if (path_type !== PathType.HORIZONTAL) {
             await this.getLocalStorage().createNewOverlayKey(
@@ -371,7 +386,14 @@ export class PromptManager extends PromptCore {
           }
           break;
         case 'goal2':
-          await this.getApi().goal(id, action_group_id, undefined, 'accept2');
+          await this.getApi().goal(
+            id,
+            action_group_id,
+            undefined,
+            'accept2',
+            undefined,
+            extra?.surveyOptionOrder
+          );
           if (path_type !== PathType.HORIZONTAL) {
             await this.getLocalStorage().createNewOverlayKey(
               id,
@@ -380,7 +402,12 @@ export class PromptManager extends PromptCore {
           }
           break;
         case 'decline':
-          await this.getApi().dismiss(id, 'decline', action_group_id);
+          await this.getApi().dismiss(
+            id,
+            'decline',
+            action_group_id,
+            extra?.surveyOptionOrder
+          );
           if (path_type !== PathType.HORIZONTAL) {
             await this.getLocalStorage().createNewOverlayKey(
               id,

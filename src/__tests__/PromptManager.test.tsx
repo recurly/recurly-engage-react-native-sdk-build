@@ -212,7 +212,11 @@ describe('PromptManager', () => {
       await act(async () => {
         await Promise.resolve();
       });
-      expect(mockApi.impression).toHaveBeenCalledWith('path-1', 'ag-1');
+      expect(mockApi.impression).toHaveBeenCalledWith(
+        'path-1',
+        'ag-1',
+        undefined
+      );
       expect(mockLocalStorage.createNewOverlayKey).not.toHaveBeenCalled();
     });
 
@@ -227,7 +231,12 @@ describe('PromptManager', () => {
         await Promise.resolve();
         await Promise.resolve();
       });
-      expect(mockApi.dismiss).toHaveBeenCalledWith('path-1', 'timeout', 'ag-1');
+      expect(mockApi.dismiss).toHaveBeenCalledWith(
+        'path-1',
+        'timeout',
+        'ag-1',
+        undefined
+      );
       expect(mockLocalStorage.createNewOverlayKey).toHaveBeenCalledWith(
         'path-1',
         '86400'
@@ -245,7 +254,12 @@ describe('PromptManager', () => {
         await Promise.resolve();
         await Promise.resolve();
       });
-      expect(mockApi.dismiss).toHaveBeenCalledWith('path-1', 'dismiss', 'ag-1');
+      expect(mockApi.dismiss).toHaveBeenCalledWith(
+        'path-1',
+        'dismiss',
+        'ag-1',
+        undefined
+      );
       expect(mockLocalStorage.createNewOverlayKey).toHaveBeenCalledWith(
         'path-1',
         '86400'
@@ -268,6 +282,7 @@ describe('PromptManager', () => {
       expect(mockApi.goal).toHaveBeenCalledWith(
         'path-1',
         'ag-1',
+        undefined,
         undefined,
         undefined,
         undefined
@@ -295,7 +310,9 @@ describe('PromptManager', () => {
         'path-1',
         'ag-1',
         undefined,
-        'accept2'
+        'accept2',
+        undefined,
+        undefined
       );
     });
 
@@ -310,7 +327,12 @@ describe('PromptManager', () => {
         await Promise.resolve();
         await Promise.resolve();
       });
-      expect(mockApi.dismiss).toHaveBeenCalledWith('path-1', 'decline', 'ag-1');
+      expect(mockApi.dismiss).toHaveBeenCalledWith(
+        'path-1',
+        'decline',
+        'ag-1',
+        undefined
+      );
       expect(mockLocalStorage.createNewOverlayKey).toHaveBeenCalledWith(
         'path-1',
         '86400'
@@ -326,7 +348,12 @@ describe('PromptManager', () => {
         await Promise.resolve();
         await Promise.resolve();
       });
-      expect(mockApi.dismiss).toHaveBeenCalledWith('path-1', 'timeout', 'ag-1');
+      expect(mockApi.dismiss).toHaveBeenCalledWith(
+        'path-1',
+        'timeout',
+        'ag-1',
+        undefined
+      );
       expect(mockLocalStorage.createNewOverlayKey).not.toHaveBeenCalled();
     });
 
