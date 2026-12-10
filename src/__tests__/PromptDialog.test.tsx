@@ -799,7 +799,9 @@ describe('PromptDialog', () => {
     const radio = scroll[0].findAllByType(
       require('react-native').TouchableOpacity
     )[0];
-    radio.props.onPress();
+    act(() => {
+      radio.props.onPress();
+    });
     expect(mockOnEvent).not.toHaveBeenCalledWith(path, 'goal', onEvent, {
       surveySelection: 'opt-1',
       surveyOptionOrder: undefined,
