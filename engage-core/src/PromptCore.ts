@@ -261,7 +261,8 @@ const parseSurveyOptions = (
   )) {
     const match = key.match(/^rf_retention_survey_option_(\d+)_(label|value)$/);
     if (!match) continue;
-    const position = parseInt(match[1], 10);
+    // The regex guarantees the \d+ capture group.
+    const position = parseInt(match[1]!, 10);
     const entry = byPosition.get(position) ?? { position };
     entry[match[2] as 'label' | 'value'] = (actions as unknown as Record<
       string,
