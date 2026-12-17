@@ -1,4 +1,4 @@
-// Survey option-order randomization (AIENG-30): per-user Fisher-Yates order,
+// Survey option-order randomization: per-user Fisher-Yates order,
 // cached in memory for the session (process lifetime on mobile). Positions are
 // 1-based authored positions; the rendered order is reported back as
 // survey_option_order ("5,3,2,4,1"). Only display order changes — the value

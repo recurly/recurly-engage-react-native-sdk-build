@@ -94,7 +94,7 @@ export const PromptDialog = ({
     surveySelection: selectedOption ?? undefined,
   };
 
-  // AIENG-24 single view, measured not estimated: without flex:1 children the
+  // Single view, measured not estimated: without flex:1 children the
   // modal sizes to its natural content (capped at 95% of the screen). When the
   // cap clips the option rows, they compact against the measured leftover.
   const MAX_SCREEN_FRACTION = 0.95;
