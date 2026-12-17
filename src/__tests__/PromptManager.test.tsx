@@ -220,6 +220,43 @@ describe('PromptManager', () => {
       expect(mockLocalStorage.createNewOverlayKey).not.toHaveBeenCalled();
     });
 
+    it('threads extra.surveySelection into dismiss-family api calls', async () => {
+      const path = makePath();
+      const extras = { surveyOptionOrder: '3,1,2', surveySelection: 'mistake' };
+      mgr.onEvent(path, 'dismiss', onEventCb, extras);
+      mgr.onEvent(path, 'timeout', onEventCb, extras);
+      mgr.onEvent(path, 'decline', onEventCb, extras);
+
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(mockApi.dismiss).toHaveBeenNthCalledWith(
+        1,
+        'path-1',
+        'dismiss',
+        'ag-1',
+        '3,1,2',
+        'mistake'
+      );
+      expect(mockApi.dismiss).toHaveBeenNthCalledWith(
+        2,
+        'path-1',
+        'timeout',
+        'ag-1',
+        '3,1,2',
+        'mistake'
+      );
+      expect(mockApi.dismiss).toHaveBeenNthCalledWith(
+        3,
+        'path-1',
+        'decline',
+        'ag-1',
+        '3,1,2',
+        'mistake'
+      );
+    });
+
     it('sets TIMEOUT code and calls api.dismiss with timeout', async () => {
       const path = makePath();
       mgr.onEvent(path, 'timeout', onEventCb);
@@ -235,6 +272,7 @@ describe('PromptManager', () => {
         'path-1',
         'timeout',
         'ag-1',
+        undefined,
         undefined
       );
       expect(mockLocalStorage.createNewOverlayKey).toHaveBeenCalledWith(
@@ -258,6 +296,7 @@ describe('PromptManager', () => {
         'path-1',
         'dismiss',
         'ag-1',
+        undefined,
         undefined
       );
       expect(mockLocalStorage.createNewOverlayKey).toHaveBeenCalledWith(
@@ -331,6 +370,7 @@ describe('PromptManager', () => {
         'path-1',
         'decline',
         'ag-1',
+        undefined,
         undefined
       );
       expect(mockLocalStorage.createNewOverlayKey).toHaveBeenCalledWith(
@@ -352,6 +392,7 @@ describe('PromptManager', () => {
         'path-1',
         'timeout',
         'ag-1',
+        undefined,
         undefined
       );
       expect(mockLocalStorage.createNewOverlayKey).not.toHaveBeenCalled();

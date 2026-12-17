@@ -79,9 +79,6 @@ export const PromptDialog = ({
         : surveyOptions,
     [surveyOptions, surveyOrder.order]
   );
-  const surveyExtras = {
-    surveyOptionOrder: surveyOrder.orderString ?? undefined,
-  };
 
   React.useEffect(() => {
     promptMgr?.onEvent(path, 'impression', onEvent, surveyExtras);
@@ -92,6 +89,10 @@ export const PromptDialog = ({
   const [selectedOption, setSelectedOption] = React.useState<string | null>(
     null
   );
+  const surveyExtras = {
+    surveyOptionOrder: surveyOrder.orderString ?? undefined,
+    surveySelection: selectedOption ?? undefined,
+  };
 
   // AIENG-24 single view, measured not estimated: without flex:1 children the
   // modal sizes to its natural content (capped at 95% of the screen). When the
@@ -311,10 +312,7 @@ export const PromptDialog = ({
                       backgroundColor: button1.bgColor,
                     }}
                     onPress={() =>
-                      promptMgr?.onEvent(path, 'goal', onEvent, {
-                        surveySelection: selectedOption,
-                        ...surveyExtras,
-                      })
+                      promptMgr?.onEvent(path, 'goal', onEvent, surveyExtras)
                     }
                   />
                 </View>

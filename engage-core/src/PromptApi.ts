@@ -175,7 +175,8 @@ export class PromptApi {
     pathId: string,
     reason: string,
     actionGroupId?: string,
-    surveyOptionOrder?: string
+    surveyOptionOrder?: string,
+    surveyInputValue?: string
   ): Promise<void> {
     this.checkUserId();
     const url = this.buildUrl(
@@ -184,6 +185,7 @@ export class PromptApi {
         action_group_id: actionGroupId,
         click: reason,
         survey_option_order: surveyOptionOrder,
+        survey_input_value: surveyInputValue,
       })
     );
     const response = await this.loggedFetch(url, {

@@ -242,7 +242,8 @@ describe('PromptDialog', () => {
     });
 
     expect(mockOnEvent).toHaveBeenCalledWith(path, 'goal', onEvent, {
-      surveySelection: null,
+      surveyOptionOrder: undefined,
+      surveySelection: undefined,
     });
   });
 
@@ -796,9 +797,9 @@ describe('PromptDialog', () => {
     expect(scroll.length).toBeGreaterThan(0);
 
     // selection still works and reports through the scroll fallback
-    const radio = scroll[0].findAllByType(
+    const radio = scroll[0]!.findAllByType(
       require('react-native').TouchableOpacity
-    )[0];
+    )[0]!;
     act(() => {
       radio.props.onPress();
     });

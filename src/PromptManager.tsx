@@ -338,7 +338,8 @@ export class PromptManager extends PromptCore {
             id,
             'timeout',
             action_group_id,
-            extra?.surveyOptionOrder
+            extra?.surveyOptionOrder,
+            extra?.surveySelection
           );
           if (path_type !== PathType.HORIZONTAL) {
             await this.getLocalStorage().createNewOverlayKey(
@@ -352,7 +353,8 @@ export class PromptManager extends PromptCore {
             id,
             'dismiss',
             action_group_id,
-            extra?.surveyOptionOrder
+            extra?.surveyOptionOrder,
+            extra?.surveySelection
           );
           if (path_type !== PathType.HORIZONTAL) {
             await this.getLocalStorage().createNewOverlayKey(
@@ -406,7 +408,8 @@ export class PromptManager extends PromptCore {
             id,
             'decline',
             action_group_id,
-            extra?.surveyOptionOrder
+            extra?.surveyOptionOrder,
+            extra?.surveySelection
           );
           if (path_type !== PathType.HORIZONTAL) {
             await this.getLocalStorage().createNewOverlayKey(

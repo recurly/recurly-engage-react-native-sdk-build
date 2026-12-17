@@ -257,6 +257,21 @@ describe('PromptApi', () => {
       expect(url).toContain('action_group_id=group-1');
     });
 
+    it('includes survey_input_value when a selection is dismissed', async () => {
+      fetchMock.mockResolvedValue(makeOkResponse());
+      await api.dismiss('path-1', 'dismiss', 'group-1', '9,8,7', 'mistake');
+      const [url] = fetchMock.mock.calls[0];
+      expect(url).toContain('survey_input_value=mistake');
+      expect(url).toContain('survey_option_order=9%2C8%2C7');
+    });
+
+    it('omits survey_input_value when no selection exists', async () => {
+      fetchMock.mockResolvedValue(makeOkResponse());
+      await api.dismiss('path-1', 'timeout', 'group-1', '9,8,7');
+      const [url] = fetchMock.mock.calls[0];
+      expect(url).not.toContain('survey_input_value');
+    });
+
     it('throws when both userId and anonymousId are empty', async () => {
       const emptyApi = new PromptApi('app-123', '', mockDevice);
       await expect(emptyApi.dismiss('path-1', 'close')).rejects.toThrow(
@@ -294,7 +309,14 @@ describe('PromptApi', () => {
 
     it('sends survey_option_order when provided (AIENG-30)', async () => {
       fetchMock.mockResolvedValue(makeOkResponse());
-      await api.goal('path-1', 'group-1', undefined, undefined, 'a', '5,3,2,4,1');
+      await api.goal(
+        'path-1',
+        'group-1',
+        undefined,
+        undefined,
+        'a',
+        '5,3,2,4,1'
+      );
       const [url] = fetchMock.mock.calls[0];
       expect(url).toContain('survey_input_value=a');
       expect(url).toContain('survey_option_order=5%2C3%2C2%2C4%2C1');
