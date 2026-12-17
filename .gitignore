@@ -95,3 +95,4 @@ engage-core/src/version.ts
 src/version.ts
 # Claude Code local config / commands (internal tooling — not for public repo)
 .claude/
+example/ios/
