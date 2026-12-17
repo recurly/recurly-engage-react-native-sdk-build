@@ -393,7 +393,7 @@ export class PromptManager extends PromptCore {
             action_group_id,
             undefined,
             'accept2',
-            undefined,
+            extra?.surveySelection,
             extra?.surveyOptionOrder
           );
           if (path_type !== PathType.HORIZONTAL) {
