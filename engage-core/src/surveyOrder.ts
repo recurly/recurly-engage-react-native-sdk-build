@@ -28,10 +28,8 @@ export const shuffledPositions = (
 
 export const buildOrderString = (order: number[]): string => order.join(',');
 
-// The in-memory cache only ever holds permutations produced by
-// shuffledPositions, so a length check is all the validation a read-back
-// needs (unlike brig/Roku, where storage is external and corrupt data is
-// reachable).
+// The cache only ever holds permutations produced by shuffledPositions, so a
+// length check is all the validation a read-back needs.
 const parseOrder = (
   value: number[] | undefined,
   total: number
