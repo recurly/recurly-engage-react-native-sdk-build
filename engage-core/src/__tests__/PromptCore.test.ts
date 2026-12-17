@@ -2426,7 +2426,7 @@ describe('extractInlineParams — accessibility_label', () => {
   });
 });
 
-describe('extractModalParams — survey options (AIENG-30)', () => {
+describe('extractModalParams — survey options', () => {
   it('parses option label/value pairs by pattern, in authored order', () => {
     const actions = makeActions({
       rf_retention_survey_selected: 'true',
@@ -2489,7 +2489,11 @@ describe('extractModalParams — survey options (AIENG-30)', () => {
       rf_retention_survey_options_total: '1',
       rf_retention_survey_option_1_label: 'A', // value key missing entirely
     } as any);
-    const params2 = extractModalParams(makePathItem({ actions: labelOnly }), 400, 800);
+    const params2 = extractModalParams(
+      makePathItem({ actions: labelOnly }),
+      400,
+      800
+    );
     expect(params2.surveyOptions).toEqual([
       { label: 'A', value: '', position: 1 },
     ]);
@@ -2513,10 +2517,15 @@ describe('extractModalParams — survey options (AIENG-30)', () => {
   });
 });
 
-describe('PromptCore.getSurveyOrder (AIENG-30)', () => {
+describe('PromptCore.getSurveyOrder', () => {
   function makeCoreWithSurvey(actions: Record<string, any>) {
     fetchMock.mockResolvedValue(makeOkResponse(makeActionsData()));
-    const core = new PromptCore('app-1', 'user-1', makeDevice(), makeLocalStorage());
+    const core = new PromptCore(
+      'app-1',
+      'user-1',
+      makeDevice(),
+      makeLocalStorage()
+    );
     const path = makePathItem({ actions: actions as any });
     return { core, path };
   }
@@ -2528,7 +2537,10 @@ describe('PromptCore.getSurveyOrder (AIENG-30)', () => {
       rf_retention_survey_option_1_label: 'A',
       rf_retention_survey_option_1_value: 'a',
     });
-    expect(core.getSurveyOrder(path)).toEqual({ order: null, orderString: null });
+    expect(core.getSurveyOrder(path)).toEqual({
+      order: null,
+      orderString: null,
+    });
   });
 
   it('returns the cached order and string when randomization is on', () => {
@@ -2548,7 +2560,10 @@ describe('PromptCore.getSurveyOrder (AIENG-30)', () => {
     const { core, path } = makeCoreWithSurvey({
       rf_retention_survey_randomize_option_order: 'true',
     });
-    expect(core.getSurveyOrder(path)).toEqual({ order: null, orderString: null });
+    expect(core.getSurveyOrder(path)).toEqual({
+      order: null,
+      orderString: null,
+    });
   });
 
   it('returns null for fewer than two options', () => {
@@ -2556,6 +2571,9 @@ describe('PromptCore.getSurveyOrder (AIENG-30)', () => {
       rf_retention_survey_options_total: '1',
       rf_retention_survey_randomize_option_order: 'true',
     });
-    expect(core.getSurveyOrder(path)).toEqual({ order: null, orderString: null });
+    expect(core.getSurveyOrder(path)).toEqual({
+      order: null,
+      orderString: null,
+    });
   });
 });

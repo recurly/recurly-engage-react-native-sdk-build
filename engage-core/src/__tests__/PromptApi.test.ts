@@ -307,7 +307,7 @@ describe('PromptApi', () => {
       expect(url).toContain('accept_type=primary');
     });
 
-    it('sends survey_option_order when provided (AIENG-30)', async () => {
+    it('sends survey_option_order when provided', async () => {
       fetchMock.mockResolvedValue(makeOkResponse());
       await api.goal(
         'path-1',
@@ -322,7 +322,7 @@ describe('PromptApi', () => {
       expect(url).toContain('survey_option_order=5%2C3%2C2%2C4%2C1');
     });
 
-    it('omits survey_option_order when not provided (AIENG-30)', async () => {
+    it('omits survey_option_order when not provided', async () => {
       fetchMock.mockResolvedValue(makeOkResponse());
       await api.goal('path-1');
       const [url] = fetchMock.mock.calls[0];

@@ -662,7 +662,7 @@ describe('PromptDialog', () => {
     expect(viewsAfter).toBeGreaterThan(viewsBefore);
   });
 
-  it('renders randomized survey order and threads surveyOptionOrder (AIENG-30)', () => {
+  it('renders randomized survey order and threads surveyOptionOrder', () => {
     mockGetSurveyOrder.mockReturnValueOnce({
       order: [2, 1],
       orderString: '2,1',
@@ -703,7 +703,7 @@ describe('PromptDialog', () => {
     });
   });
 
-  // ── survey layout: measure → fit (AIENG-30) ─────────────────────────────
+  // ── survey layout: measure → fit ─────────────────────────────
 
   const fireLayouts = async (
     instance: any,
@@ -905,7 +905,7 @@ describe('PromptDialog', () => {
     expect(labels).not.toContain('Option B');
   });
 
-  it('renders the survey question text (AIENG-30)', () => {
+  it('renders the survey question text', () => {
     mockExtractModalParams.mockReturnValue(makeSurveyParams());
     const path = makePath({
       rf_retention_message: 'Why are you leaving?',
